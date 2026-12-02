@@ -20,10 +20,10 @@ dp = Dispatcher()
 last_sent: dict[int, float] = {}
 
 WELCOME_TEXT = (
-    "цифровой след ♡︎\n\n"
-    "все мои странички собраны здесь: жми «Open» внизу.\n"
-    "а ещё можешь написать мне сюда, я прочитаю. "
-    "сообщение придёт с твоим именем в telegram ♡︎"
+    "все мои страницы собраны здесь, нажми «open» внизу\n\n"
+    "также можешь написать мне, просто отправь сообщение сюда\n"
+    "<blockquote>Отправить можно: текст, фото, видео, стикеры, "
+    "голосовые и видеосообщения (кружки)</blockquote>"
 )
 
 # сообщение у владельца -> (чат автора, id исходного сообщения), чтобы ответ шёл реплаем
@@ -51,23 +51,24 @@ def sender_id(msg: Message):
     return None
 
 
-async def confirm(m: Message):
-    """«Ваш ответ отправлен успешно» обычным сообщением (и человеку, и владельцу)."""
+async def confirm(m: Message, text: str, quote: str = ""):
+    """«(галочка) текст» обычным сообщением, при желании с цитатой под ним."""
+    tail = f"\n<blockquote>{escape(quote)}</blockquote>" if quote else ""
     if CHECK_EMOJI_ID:
         try:
             await m.answer(
-                f'<tg-emoji emoji-id="{CHECK_EMOJI_ID}">✔️</tg-emoji> Ваш ответ отправлен успешно',
+                f'<tg-emoji emoji-id="{CHECK_EMOJI_ID}">✔️</tg-emoji> {escape(text)}{tail}',
                 parse_mode=ParseMode.HTML,
             )
             return
         except Exception:
             pass
-    await m.answer("✔️ Ваш ответ отправлен успешно")
+    await m.answer(f"✔️ {escape(text)}{tail}", parse_mode=ParseMode.HTML)
 
 
 @dp.message(CommandStart())
 async def start(m: Message):
-    await m.answer(WELCOME_TEXT)
+    await m.answer(WELCOME_TEXT, parse_mode=ParseMode.HTML)
 
 
 # владелец отвечает реплаем на сообщение, ответ приходит автору тоже реплаем
@@ -87,7 +88,7 @@ async def owner_reply(m: Message):
     except Exception:
         await m.answer("не получилось отправить, возможно, человек заблокировал бота")
         return
-    await confirm(m)
+    await confirm(m, "Ваш ответ отправлен успешно")
 
 
 # помощник: владелец присылает кастомные эмодзи, бот отвечает их id
@@ -113,17 +114,22 @@ async def incoming(m: Message):
         )
         remember(sent.message_id, m.chat.id, m.message_id)
     else:
-        caption = head + (f"\n\n<blockquote>{escape(m.caption)}</blockquote>" if m.caption else "")
-        try:
-            sent = await m.copy_to(OWNER_ID, caption=caption, parse_mode=ParseMode.HTML)
-            remember(sent.message_id, m.chat.id, m.message_id)
-        except Exception:
+        done = False
+        if not (m.sticker or m.video_note):  # у стикеров и кружков не бывает подписи
+            caption = head + (f"\n\n<blockquote>{escape(m.caption)}</blockquote>" if m.caption else "")
+            try:
+                sent = await m.copy_to(OWNER_ID, caption=caption, parse_mode=ParseMode.HTML)
+                remember(sent.message_id, m.chat.id, m.message_id)
+                done = True
+            except Exception:
+                pass
+        if not done:
             first = await bot.send_message(OWNER_ID, head, parse_mode=ParseMode.HTML)
             sent = await m.copy_to(OWNER_ID)
             remember(first.message_id, m.chat.id, m.message_id)
             remember(sent.message_id, m.chat.id, m.message_id)
 
-    await confirm(m)  # человеку: «Ваш ответ отправлен успешно»
+    await confirm(m, "Ваше сообщение отправлено успешно", "Отвечать не обязана")
 
 
 async def main():
