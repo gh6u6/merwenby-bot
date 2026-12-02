@@ -129,7 +129,7 @@ async def incoming(m: Message):
             remember(first.message_id, m.chat.id, m.message_id)
             remember(sent.message_id, m.chat.id, m.message_id)
 
-    await confirm(m, "Ваше сообщение отправлено успешно", "Отвечать не обязана")
+    await confirm(m, "Ваше сообщение отправлено успешно")
 
 
 async def main():
