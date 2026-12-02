@@ -13,8 +13,8 @@ TOKEN = os.environ["BOT_TOKEN"]         # токен от @BotFather
 OWNER_ID = int(os.environ["OWNER_ID"])  # id того, кому приходят сообщения
 
 # id кастомных эмодзи (необязательно): задаются переменными окружения на хостинге
-CHECK_EMOJI_ID = os.getenv("CHECK_EMOJI_ID", "")        # галочка в «ответ отправлен» (по умолчанию ✔️)
-REACTION_EMOJI_ID = os.getenv("REACTION_EMOJI_ID", "")  # реакция на сообщение человека (по умолчанию 🖤)
+CHECK_EMOJI_ID = os.getenv("CHECK_EMOJI_ID", "5352543253939910669")        # галочка в «ответ отправлен» (по умолчанию ✔️)
+REACTION_EMOJI_ID = os.getenv("REACTION_EMOJI_ID", "5255861796350224063")  # реакция на сообщение человека (по умолчанию 🖤)
 
 bot = Bot(TOKEN)
 dp = Dispatcher()
@@ -39,9 +39,8 @@ def remember(owner_msg_id: int, chat_id: int, orig_id: int):
 
 
 def header(u) -> str:
-    # имя в шапке - ссылка на профиль, из неё же бот берёт id, если перезапускался
-    tag = f" (@{escape(u.username)})" if u.username else ""
-    return f'от <a href="tg://user?id={u.id}">{escape(u.full_name)}</a>{tag}'
+    # имя - ссылка на профиль (из неё бот берёт id после перезапуска), id в <code> копируется по нажатию
+    return f'от <a href="tg://user?id={u.id}">{escape(u.full_name)}</a>\n<code>{u.id}</code>'
 
 
 def sender_id(msg: Message):
@@ -126,11 +125,11 @@ async def incoming(m: Message):
     head = header(m.from_user)
     if m.text:
         sent = await bot.send_message(
-            OWNER_ID, f"{head}\n\n{escape(m.text)}", parse_mode=ParseMode.HTML
+            OWNER_ID, f"{head}\n\n<blockquote>{escape(m.text)}</blockquote>", parse_mode=ParseMode.HTML
         )
         remember(sent.message_id, m.chat.id, m.message_id)
     else:
-        caption = head + (f"\n\n{escape(m.caption)}" if m.caption else "")
+        caption = head + (f"\n\n<blockquote>{escape(m.caption)}</blockquote>" if m.caption else "")
         try:
             sent = await m.copy_to(OWNER_ID, caption=caption, parse_mode=ParseMode.HTML)
             remember(sent.message_id, m.chat.id, m.message_id)
