@@ -7,14 +7,13 @@ from html import escape
 from aiogram import Bot, Dispatcher, F
 from aiogram.enums import ChatType, ParseMode
 from aiogram.filters import CommandStart
-from aiogram.types import Message, ReactionTypeCustomEmoji, ReactionTypeEmoji, ReplyParameters
+from aiogram.types import Message, ReplyParameters
 
 TOKEN = os.environ["BOT_TOKEN"]         # токен от @BotFather
 OWNER_ID = int(os.environ["OWNER_ID"])  # id того, кому приходят сообщения
 
 # id кастомных эмодзи (необязательно): задаются переменными окружения на хостинге
 CHECK_EMOJI_ID = os.getenv("CHECK_EMOJI_ID", "5352543253939910669")        # галочка в «ответ отправлен» (по умолчанию ✔️)
-REACTION_EMOJI_ID = os.getenv("REACTION_EMOJI_ID", "5255861796350224063")  # реакция на сообщение человека (по умолчанию 🖤)
 
 bot = Bot(TOKEN)
 dp = Dispatcher()
@@ -53,32 +52,17 @@ def sender_id(msg: Message):
 
 
 async def confirm(m: Message):
-    """«Ваш ответ отправлен успешно» реплаем на сообщение (и человеку, и владельцу)."""
+    """«Ваш ответ отправлен успешно» обычным сообщением (и человеку, и владельцу)."""
     if CHECK_EMOJI_ID:
         try:
-            await m.reply(
+            await m.answer(
                 f'<tg-emoji emoji-id="{CHECK_EMOJI_ID}">✔️</tg-emoji> Ваш ответ отправлен успешно',
                 parse_mode=ParseMode.HTML,
             )
             return
         except Exception:
             pass
-    await m.reply("✔️ Ваш ответ отправлен успешно")
-
-
-async def react(m: Message):
-    """Реакция на сообщение человека: кастомная, если получится, иначе 🖤, иначе ❤."""
-    options = []
-    if REACTION_EMOJI_ID:
-        options.append(ReactionTypeCustomEmoji(custom_emoji_id=REACTION_EMOJI_ID))
-    options.append(ReactionTypeEmoji(emoji="🖤"))
-    options.append(ReactionTypeEmoji(emoji="❤"))  # запасной, если 🖤 не разрешён как реакция
-    for r in options:
-        try:
-            await m.react([r])
-            return
-        except Exception:
-            continue
+    await m.answer("✔️ Ваш ответ отправлен успешно")
 
 
 @dp.message(CommandStart())
@@ -140,7 +124,6 @@ async def incoming(m: Message):
             remember(sent.message_id, m.chat.id, m.message_id)
 
     await confirm(m)  # человеку: «Ваш ответ отправлен успешно»
-    await react(m)
 
 
 async def main():
