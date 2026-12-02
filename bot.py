@@ -53,7 +53,7 @@ def sender_id(msg: Message):
 
 
 async def confirm(m: Message):
-    """Владельцу: «Ваш ответ отправлен успешно» реплаем на его сообщение."""
+    """«Ваш ответ отправлен успешно» реплаем на сообщение (и человеку, и владельцу)."""
     if CHECK_EMOJI_ID:
         try:
             await m.reply(
@@ -139,6 +139,7 @@ async def incoming(m: Message):
             remember(first.message_id, m.chat.id, m.message_id)
             remember(sent.message_id, m.chat.id, m.message_id)
 
+    await confirm(m)  # человеку: «Ваш ответ отправлен успешно»
     await react(m)
 
 
